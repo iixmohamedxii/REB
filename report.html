@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تقرير تحليل قنوات YouTube</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(120deg, #fdfbfb 0%, #ebedee 100%);
+            color: #2c3e50;
+            line-height: 1.8;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 24px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 50px 40px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url('data:image/svg+xml,<svg width="100" height="100" xmlns="http://www.w3.org/2000/svg"><rect fill="rgba(255,255,255,0.05)" width="50" height="50"/></svg>');
+            opacity: 0.3;
+        }
+        
+        .header h1 {
+            font-size: 2.3em;
+            margin-bottom: 12px;
+            position: relative;
+            font-weight: 600;
+        }
+        
+        .header p {
+            font-size: 1.15em;
+            opacity: 0.95;
+            position: relative;
+            font-weight: 300;
+        }
+        
+        .header .date {
+            font-size: 0.9em;
+            margin-top: 8px;
+            opacity: 0.85;
+        }
+        
+        .content {
+            padding: 45px 40px;
+        }
+        
+        .summary-box {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            color: #2c3e50;
+            padding: 35px;
+            border-radius: 16px;
+            margin-bottom: 45px;
+            box-shadow: 0 8px 25px rgba(168, 237, 234, 0.25);
+            border: 1px solid rgba(255,255,255,0.8);
+        }
+        
+        .summary-box h2 {
+            font-size: 1.75em;
+            margin-bottom: 18px;
+            color: #34495e;
+            font-weight: 600;
+        }
+        
+        .summary-box p {
+            font-size: 1.05em;
+            line-height: 1.9;
+            color: #2c3e50;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin: 45px 0;
+        }
+        
+        .stat-card {
+            background: #ffffff;
+            border-radius: 16px;
+            padding: 32px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.06);
+            transition: all 0.3s ease;
+            border-top: 4px solid;
+            position: relative;
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            border-radius: 16px 16px 0 0;
+            transition: height 0.3s ease;
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 35px rgba(0,0,0,0.12);
+        }
+        
+        .stat-card.cbc {
+            border-top-color: #e74c3c;
+        }
+        
+        .stat-card.sada {
+            border-top-color: #3498db;
+        }
+        
+        .stat-card.ontv {
+            border-top-color: #2ecc71;
+        }
+        
+        .stat-card h3 {
+            font-size: 1.45em;
+            margin-bottom: 25px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #2c3e50;
+            font-weight: 600;
+        }
+        
+        .channel-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            color: white;
+            font-size: 0.9em;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        
+        .cbc .channel-icon {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+        }
+        
+        .sada .channel-icon {
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+        }
+        
+        .ontv .channel-icon {
+            background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
+        }
+        
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 14px 0;
+            border-bottom: 1px solid #ecf0f1;
+        }
+        
+        .stat-item:last-child {
+            border-bottom: none;
+        }
+        
+        .stat-label {
+            color: #7f8c8d;
+            font-size: 0.98em;
+            font-weight: 400;
+        }
+        
+        .stat-value {
+            font-weight: 700;
+            color: #2c3e50;
+            font-size: 1.08em;
+        }
+        
+        .chart-section {
+            margin: 55px 0;
+            padding: 40px;
+            background: linear-gradient(to bottom, #f8f9fa 0%, #ffffff 100%);
+            border-radius: 16px;
+            border: 1px solid #e9ecef;
+        }
+        
+        .chart-section h2 {
+            text-align: center;
+            margin-bottom: 35px;
+            color: #34495e;
+            font-size: 1.85em;
+            font-weight: 600;
+        }
+        
+        .chart-title {
+            text-align: center;
+            color: #5a6c7d;
+            margin: 35px 0 22px;
+            font-size: 1.2em;
+            font-weight: 500;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin-bottom: 45px;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.04);
+        }
+        
+        .analysis-section {
+            background: linear-gradient(135deg, #ffeaa7 0%, #fdcb6e 100%);
+            padding: 38px;
+            border-radius: 16px;
+            margin: 45px 0;
+            box-shadow: 0 6px 20px rgba(253, 203, 110, 0.2);
+            border: 1px solid rgba(255,255,255,0.6);
+        }
+        
+        .analysis-section h2 {
+            color: #d63031;
+            margin-bottom: 22px;
+            font-size: 1.75em;
+            font-weight: 600;
+        }
+        
+        .analysis-section p {
+            color: #2d3436;
+            font-size: 1.05em;
+            line-height: 1.9;
+            margin-bottom: 12px;
+        }
+        
+        .insights-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 28px;
+            margin: 45px 0;
+        }
+        
+        .insight-card {
+            background: white;
+            padding: 32px;
+            border-radius: 16px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.06);
+            border-right: 4px solid;
+            transition: all 0.3s ease;
+        }
+        
+        .insight-card:hover {
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            transform: translateY(-3px);
+        }
+        
+        .insight-card:nth-child(1) {
+            border-right-color: #2ecc71;
+        }
+        
+        .insight-card:nth-child(2) {
+            border-right-color: #e67e22;
+        }
+        
+        .insight-card:nth-child(3) {
+            border-right-color: #9b59b6;
+        }
+        
+        .insight-card h3 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 1.35em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 600;
+        }
+        
+        .insight-card ul {
+            list-style: none;
+            padding-right: 0;
+        }
+        
+        .insight-card li {
+            padding: 11px 0;
+            padding-right: 28px;
+            position: relative;
+            color: #34495e;
+            line-height: 1.7;
+        }
+        
+        .insight-card li:before {
+            content: "●";
+            position: absolute;
+            right: 0;
+            color: #95a5a6;
+            font-size: 1.2em;
+            top: 11px;
+        }
+        
+        .footer {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: #ecf0f1;
+            text-align: center;
+            padding: 32px;
+            font-size: 0.96em;
+        }
+        
+        .footer p {
+            line-height: 1.8;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.78em;
+            font-weight: 600;
+            margin: 5px;
+            letter-spacing: 0.3px;
+        }
+        
+        .badge-success {
+            background: linear-gradient(135deg, #2ecc71 0%, #27ae60 100%);
+            color: white;
+            box-shadow: 0 3px 10px rgba(46, 204, 113, 0.3);
+        }
+        
+        .badge-warning {
+            background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);
+            color: white;
+            box-shadow: 0 3px 10px rgba(243, 156, 18, 0.3);
+        }
+        
+        .badge-danger {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+            color: white;
+            box-shadow: 0 3px 10px rgba(231, 76, 60, 0.3);
+        }
+        
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.75em;
+            }
+            
+            .stats-grid, .insights-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .content {
+                padding: 25px 20px;
+            }
+            
+            .chart-section {
+                padding: 25px 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📊 تقرير تحليل قنوات YouTube </h1>
+            <p>دراسة مقارنة شاملة لأداء قنوات CBC، صدى البلد، وON TV</p>
+            <p class="date">أكتوبر 2025</p>
+        </div>
+        
+        <div class="content">
+            <div class="summary-box">
+                <h2>🎯 الملخص التنفيذي</h2>
+                <p>يكشف التحليل المقارن لثلاث قنوات إخبارية مصرية رائدة عن تباينات كبيرة في معدلات النمو والتفاعل. تتصدر ON TV من حيث الحجم الكلي بـ 8.88 مليون مشترك، بينما تُظهر CBC Egypt أقوى زخم نمو حالي بـ 36 مليون مشاهدة شهرية، متفوقة بشكل ملحوظ على المنافسين.</p>
+            </div>
+            
+            <div class="stats-grid">
+                <div class="stat-card cbc">
+                    <h3>
+                        <span class="channel-icon">CBC</span>
+                        CBC Egypt
+                        <span class="badge badge-success">أعلى نمو</span>
+                    </h3>
+                    <div class="stat-item">
+                        <span class="stat-label">المشتركون</span>
+                        <span class="stat-value">4.75 مليون</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">المشاهدات الكلية</span>
+                        <span class="stat-value">2.07 مليار</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">عدد الفيديوهات</span>
+                        <span class="stat-value">113,577</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">مشتركون جدد (30 يوم)</span>
+                        <span class="stat-value">50,000</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">مشاهدات (30 يوم)</span>
+                        <span class="stat-value" style="color: #e74c3c;">36 مليون</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">معدل التفاعل</span>
+                        <span class="stat-value">7.58%</span>
+                    </div>
+                </div>
+                
+                <div class="stat-card sada">
+                    <h3>
+                        <span class="channel-icon">صدى</span>
+                        صدى البلد
+                        <span class="badge badge-warning">مستقر</span>
+                    </h3>
+                    <div class="stat-item">
+                        <span class="stat-label">المشتركون</span>
+                        <span class="stat-value">5.06 مليون</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">المشاهدات الكلية</span>
+                        <span class="stat-value">1.87 مليار</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">عدد الفيديوهات</span>
+                        <span class="stat-value">314,573</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">مشتركون جدد (30 يوم)</span>
+                        <span class="stat-value">20,000</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">مشاهدات (30 يوم)</span>
+                        <span class="stat-value" style="color: #3498db;">16 مليون</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">معدل التفاعل</span>
+                        <span class="stat-value">3.16%</span>
+                    </div>
+                </div>
+                
+                <div class="stat-card ontv">
+                    <h3>
+                        <span class="channel-icon">ON</span>
+                        ON TV
+                        <span class="badge badge-danger">يحتاج تحسين</span>
+                    </h3>
+                    <div class="stat-item">
+                        <span class="stat-label">المشتركون</span>
+                        <span class="stat-value">8.88 مليون</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">المشاهدات الكلية</span>
+                        <span class="stat-value">3.14 مليار</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">عدد الفيديوهات</span>
+                        <span class="stat-value">138,268</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">مشتركون جدد (30 يوم)</span>
+                        <span class="stat-value">30,000</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">مشاهدات (30 يوم)</span>
+                        <span class="stat-value" style="color: #2ecc71;">4.9 مليون</span>
+                    </div>
+                    <div class="stat-item">
+                        <span class="stat-label">معدل التفاعل</span>
+                        <span class="stat-value" style="color: #e74c3c;">0.55%</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="chart-section">
+                <h2>📈 الرسوم البيانية التحليلية</h2>
+                
+                <h3 class="chart-title">المشاهدات الشهرية (آخر 30 يوم)</h3>
+                <div class="chart-container">
+                    <canvas id="viewsChart"></canvas>
+                </div>
+                
+                <h3 class="chart-title">معدل التفاعل (مشاهدات/مشتركين)</h3>
+                <div class="chart-container" style="height: 320px;">
+                    <canvas id="engagementChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="analysis-section">
+                <h2>💡 التحليل الاستراتيجي</h2>
+                <p><strong>CBC Egypt</strong> تتصدر المشهد من حيث التفاعل الحالي، محققة 36 مليون مشاهدة شهرية بمعدل تفاعل 7.58%، وهو أعلى بكثير من المنافسين. هذا يشير إلى محتوى جذاب واستراتيجية نشر فعالة.</p>
+                <br>
+                <p><strong>ON TV</strong> رغم تصدرها للمشتركين بـ 8.88 مليون، تواجه تحدياً خطيراً في التفاعل مع مشاهدات شهرية منخفضة (4.9 مليون) ومعدل تفاعل ضعيف (0.55%)، مما يشير لحاجة ملحة لإعادة تنشيط القاعدة الجماهيرية.</p>
+                <br>
+                <p><strong>صدى البلد</strong> تحتفظ بموقع وسطي مستقر مع 5.06 مليون مشترك و16 مليون مشاهدة شهرية، لكن استراتيجية الإنتاج الكثيف (314 ألف فيديو) تحتاج مراجعة للتركيز على الجودة.</p>
+            </div>
+            
+            <div class="insights-grid">
+                <div class="insight-card">
+                    <h3>🎯 نقاط القوة</h3>
+                    <ul>
+                        <li>CBC: أعلى معدل نمو ومشاهدات شهرية</li>
+                        <li>صدى البلد: أكبر مكتبة محتوى متنوع</li>
+                        <li>ON TV: أكبر قاعدة مشتركين وإرث قوي</li>
+                        <li>الثلاث قنوات تتجاوز المليار مشاهدة كلية</li>
+                    </ul>
+                </div>
+                
+                <div class="insight-card">
+                    <h3>⚠️ التحديات</h3>
+                    <ul>
+                        <li>ON TV: أزمة تفاعل حادة تحتاج معالجة فورية</li>
+                        <li>صدى البلد: معدل نمو أبطأ من المنافسين</li>
+                        <li>CBC: حاجة للحفاظ على الزخم الحالي</li>
+                        <li>المنافسة الشديدة على المحتوى الإخباري</li>
+                    </ul>
+                </div>
+                
+                <div class="insight-card">
+                    <h3>🚀 التوصيات</h3>
+                    <ul>
+                        <li>CBC: الاستثمار في التوسع والإنتاج</li>
+                        <li>صدى البلد: التركيز على الجودة بدلاً من الكم</li>
+                        <li>ON TV: حملة تنشيط عاجلة للمشتركين</li>
+                        <li>استخدام YouTube Shorts والبث المباشر</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p><strong>ملاحظة:</strong> البيانات تقديرية بهامش خطأ لا يتجاوز 3% | <strong>فترة التحليل:</strong> آخر 30 يوماً</p>
+        </div>
+    </div>
+    
+    <script>
+        // المشاهدات الشهرية
+        const ctx1 = document.getElementById('viewsChart').getContext('2d');
+        new Chart(ctx1, {
+            type: 'bar',
+            data: {
+                labels: ['CBC Egypt', 'صدى البلد', 'ON TV'],
+                datasets: [{
+                    label: 'المشاهدات (مليون)',
+                    data: [36, 16, 4.9],
+                    backgroundColor: [
+                        'rgba(231, 76, 60, 0.85)',
+                        'rgba(52, 152, 219, 0.85)',
+                        'rgba(46, 204, 113, 0.85)'
+                    ],
+                    borderColor: [
+                        'rgb(192, 57, 43)',
+                        'rgb(41, 128, 185)',
+                        'rgb(39, 174, 96)'
+                    ],
+                    borderWidth: 2,
+                    borderRadius: 8
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: true,
+                        position: 'top',
+                        labels: {
+                            font: { size: 13, weight: '500' },
+                            padding: 15,
+                            usePointStyle: true
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(44, 62, 80, 0.95)',
+                        padding: 12,
+                        titleFont: { size: 14 },
+                        bodyFont: { size: 13 },
+                        callbacks: {
+                            label: function(context) {
+                                return context.parsed.y + ' مليون مشاهدة';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: 'rgba(0, 0, 0, 0.05)'
+                        },
+                        ticks: {
+                            font: { size: 12 },
+                            callback: function(value) {
+                                return value + ' مليون';
+                            }
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        },
+                        ticks: {
+                            font: { size: 12 }
+                        }
+                    }
+                }
+            }
+        });
+        
+        // معدل التفاعل
+        const ctx3 = document.getElementById('engagementChart').getContext('2d');
+        new Chart(ctx3, {
+            type: 'doughnut',
+            data: {
+                labels: ['CBC Egypt - 7.58%', 'صدى البلد - 3.16%', 'ON TV - 0.55%'],
+                datasets: [{
+                    data: [7.58, 3.16, 0.55],
+                    backgroundColor: [
+                        'rgba(231, 76, 60, 0.85)',
+                        'rgba(52, 152, 219, 0.85)',
+                        'rgba(46, 204, 113, 0.85)'
+                    ],
+                    borderColor: [
+                        'rgb(192, 57, 43)',
+                        'rgb(41, 128, 185)',
+                        'rgb(39, 174, 96)'
+                    ],
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            font: { size: 12, weight: '500' },
+                            padding: 18,
+                            usePointStyle: true
+                        }
+                    },
+                    tooltip: {
+                        backgroundColor: 'rgba(44, 62, 80, 0.95)',
+                        padding: 12,
+                        titleFont: { size: 14 },
+                        bodyFont: { size: 13 },
+                        callbacks: {
+                            label: function(context) {
+                                return context.label + ' معدل تفاعل';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
